@@ -47,7 +47,7 @@ export default function Navbar() {
             <span className="absolute -right-2 -top-2 rounded-full bg-orange-500 px-1.5 py-0.5 text-xs font-bold text-white">{cartCount}</span>
           </NavLink>
 
-          {user ? (
+          {/* {user ? (
             <div className="flex items-center gap-3 rounded-full bg-stone-900 px-4 py-2 text-white shadow-lg">
               <div>
                 <p className="text-sm font-semibold">{profile?.name || user.displayName || user.email}</p>
@@ -66,7 +66,89 @@ export default function Navbar() {
             <Link to="/login" className="rounded-full bg-stone-900 px-5 py-3 text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:-translate-y-0.5 hover:bg-orange-500">
               Login
             </Link>
+          )} */}
+
+          {user ? (
+  <div className="dropdown dropdown-end">
+    <div
+      tabIndex={0}
+      role="button"
+      className="btn btn-ghost rounded-full flex items-center gap-3 px-2 hover:bg-base-200"
+    >
+      <div className="hidden text-right lg:block">
+        <p className="text-sm font-semibold">
+          {profile?.name || user.displayName || user.email}
+        </p>
+        <p className="text-xs capitalize text-orange-500">
+          {profile?.role || "Buyer"}
+        </p>
+      </div>
+
+      <div className="avatar">
+        <div className="w-10 rounded-full ring ring-orange-400 ring-offset-2">
+          {user.photoURL ? (
+            <img
+              src={user.photoURL}
+              alt={user.displayName || "User"}
+            />
+          ) : (
+            <img
+              src="https://ui-avatars.com/api/?name=User&background=f97316&color=fff"
+              alt="User"
+            />
           )}
+        </div>
+      </div>
+    </div>
+
+    <ul
+      tabIndex={0}
+      className="menu dropdown-content z-[999] mt-3 w-60 rounded-2xl border border-base-300 bg-base-100 p-2 shadow-2xl"
+    >
+      <li className="pointer-events-none mb-2 border-b pb-2">
+        <div>
+          <p className="font-semibold">
+            {profile?.name || user.displayName || user.email}
+          </p>
+          <p className="text-xs opacity-70">
+            {profile?.role || "Buyer"}
+          </p>
+        </div>
+      </li>
+
+      <li>
+        <Link to="/profile">👤 Profile</Link>
+      </li>
+
+      <li>
+        <Link to="/dashBoard">📊 Dashboard</Link>
+      </li>
+
+      <div className="divider my-1"></div>
+
+      <li>
+        <button
+          onClick={logOut}
+          className="text-error font-semibold"
+        >
+          🚪 Logout
+        </button>
+      </li>
+    </ul>
+  </div>
+) : (
+  <Link
+    to="/login"
+    className="rounded-full bg-stone-900 px-5 py-3 text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:bg-orange-500"
+  >
+    Login
+  </Link>
+)}  
+
+
+
+
+          
         </div>
       </div>
 

@@ -90,7 +90,7 @@ const DashBoardNavbar = () => {
       </div>
       <button
         onClick={toggleSidebar}
-        className="absolute left-0 top-6 rounded-full bg-stone-900 p-2 text-white transition-colors duration-300 md:hidden"
+        className="absolute left-0 top-20 rounded-full bg-orange-400 p-2 text-white transition-colors duration-300 md:hidden"
       >
         <IoIosArrowDroprightCircle className='w-10 h-7' />
       </button>

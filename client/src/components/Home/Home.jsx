@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Parallax } from "react-parallax";
 import { Carousel } from "react-responsive-carousel";
 import { Rating } from "@smastrom/react-rating";
@@ -15,6 +15,7 @@ import "swiper/css/pagination";
 import "@smastrom/react-rating/style.css";
 
 const Home = () => {
+	const navigate = useNavigate();
 	const [featuredProducts, setFeaturedProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
 	const [testimonials, setTestimonials] = useState([]);
@@ -59,30 +60,51 @@ const Home = () => {
 				bgImage="https://images.unsplash.com/photo-1471943038886-87c772c31367?auto=format&fit=crop&w=1600&q=80"
 				strength={220}
 			>
-				<section className="overflow-hidden rounded-[2rem] border border-white/40 bg-stone-950/55 px-6 py-24 text-white shadow-2xl backdrop-blur-sm md:px-12">
-					<div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
-						<div className="space-y-6">
-							<p className="inline-flex rounded-full bg-white/15 px-4 py-2 text-xs font-semibold uppercase tracking-[0.35em]">Role-based marketplace</p>
-							<h1 className="max-w-3xl font-serif text-5xl font-bold leading-tight md:text-7xl">
-								Buy premium mangoes from local orchards without losing trust in the supply chain.
-							</h1>
-							<p className="max-w-2xl text-lg leading-8 text-stone-100/90">
-								MangoMart combines buyer checkout, seller inventory control, and admin-grade verification in one platform built around variety, freshness, and transparent quality grading.
+				<section className="overflow-hidden rounded-2xl border border-white/30 bg-stone-950/55 px-4 py-8 text-white shadow-xl backdrop-blur-sm md:px-8 md:py-12 lg:px-10 lg:py-14">
+					<div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+						<div className="space-y-3">
+							<p className="inline-flex rounded-full bg-white/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.25em]">
+								Role-based Marketplace
 							</p>
-							<div className="flex flex-wrap gap-4">
-								<Link to="/shop" className="inline-flex items-center gap-3 rounded-full bg-orange-500 px-6 py-3 text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:-translate-y-0.5">
-									Browse Mangoes <FaArrowRightLong />
+
+							<h1 className="max-w-3xl font-serif text-2xl font-bold leading-tight sm:text-3xl md:text-4xl lg:text-5xl">
+								Buy Premium Mangoes Directly from Trusted Orchards
+							</h1>
+
+							<p className="max-w-xl text-sm leading-6 text-stone-100/90 md:text-base">
+								Buy fresh mangoes directly from verified sellers with transparent pricing and quality assurance.
+							</p>
+
+							<div className="flex flex-wrap gap-2 pt-1">
+								<Link
+									to="/shop"
+									className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-orange-600"
+								>
+									Browse
+									<FaArrowRightLong size={12} />
 								</Link>
-								<Link to="/dashBoard" className="inline-flex items-center gap-3 rounded-full border border-white/40 px-6 py-3 text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:bg-white/10">
-									Open Dashboard
+
+								<Link
+									to="/dashBoard"
+									className="inline-flex items-center gap-2 rounded-full border border-white/40 px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-white/10"
+								>
+									Dashboard
 								</Link>
 							</div>
 						</div>
-						<div className="grid gap-4 sm:grid-cols-2">
+
+						<div className="grid grid-cols-2 gap-2">
 							{platformStats.map((stat) => (
-								<div key={stat.label} className="rounded-[1.5rem] border border-white/10 bg-white/10 p-5 shadow-lg backdrop-blur-md">
-									<p className="text-3xl font-bold text-amber-300">{stat.value}</p>
-									<p className="mt-2 text-sm uppercase tracking-[0.25em] text-white/70">{stat.label}</p>
+								<div
+									key={stat.label}
+									className="rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-md"
+								>
+									<p className="text-lg font-bold text-amber-300">
+										{stat.value}
+									</p>
+									<p className="mt-1 text-[10px] uppercase tracking-wide text-white/70">
+										{stat.label}
+									</p>
 								</div>
 							))}
 						</div>
@@ -94,7 +116,7 @@ const Home = () => {
 				<div className="flex items-end justify-between gap-4">
 					<div>
 						<p className="eyebrow">Featured harvest</p>
-						<h2 className="section-title">Top-rated mangoes now moving through MangoMart</h2>
+						<h2 className="section-title">Top-rated mangoes</h2>
 					</div>
 					<Link to="/shop" className="text-sm font-bold uppercase tracking-[0.25em] text-orange-600">See all varieties</Link>
 				</div>
@@ -102,7 +124,18 @@ const Home = () => {
 				<Swiper modules={[Autoplay, Pagination]} slidesPerView={1.1} spaceBetween={20} autoplay={{ delay: 2600 }} pagination={{ clickable: true }} breakpoints={{ 768: { slidesPerView: 2 }, 1200: { slidesPerView: 3 } }}>
 					{featuredProducts.map((product) => (
 						<SwiperSlide key={product._id}>
-							<article className="h-full rounded-[2rem] bg-white p-5 shadow-[0_24px_60px_rgba(122,77,12,0.12)] ring-1 ring-orange-100">
+							<article
+								onClick={() => navigate("/shop", { state: { selectedProduct: product } })}
+								role="button"
+								tabIndex={0}
+								onKeyDown={(event) => {
+									if (event.key === "Enter" || event.key === " ") {
+										event.preventDefault();
+										navigate("/shop", { state: { selectedProduct: product } });
+									}
+								}}
+								className="h-full cursor-pointer rounded-[2rem] bg-white p-5 shadow-[0_24px_60px_rgba(122,77,12,0.12)] ring-1 ring-orange-100 transition hover:-translate-y-1 hover:shadow-[0_28px_70px_rgba(122,77,12,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+							>
 								<img src={product.image} alt={product.name} className="h-64 w-full rounded-[1.5rem] object-cover" />
 								<div className="mt-5 space-y-3">
 									<div className="flex items-start justify-between gap-4">
@@ -180,11 +213,11 @@ const Home = () => {
 				{testimonials.length > 0 ? (
 					<Carousel showArrows infiniteLoop showStatus={false} showThumbs={false} autoPlay interval={3800}>
 						{testimonials.map((testimonial) => (
-						<div key={testimonial.name} className="mx-auto max-w-3xl px-4 py-10 text-left">
-							<p className="font-serif text-3xl font-bold leading-tight text-stone-900 md:text-4xl">"{testimonial.quote}"</p>
-							<p className="mt-6 text-sm font-bold uppercase tracking-[0.25em] text-orange-600">{testimonial.name}</p>
-							<p className="mt-2 text-sm text-stone-500">{testimonial.role}</p>
-						</div>
+							<div key={testimonial.name} className="mx-auto max-w-3xl px-4 py-10 text-left">
+								<p className="font-serif text-3xl font-bold leading-tight text-stone-900 md:text-4xl">"{testimonial.quote}"</p>
+								<p className="mt-6 text-sm font-bold uppercase tracking-[0.25em] text-orange-600">{testimonial.name}</p>
+								<p className="mt-2 text-sm text-stone-500">{testimonial.role}</p>
+							</div>
 						))}
 					</Carousel>
 				) : (

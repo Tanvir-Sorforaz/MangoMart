@@ -4,6 +4,7 @@ import { Tabs, Tab, TabList, TabPanel } from "react-tabs";
 import { Rating } from "@smastrom/react-rating";
 import sortBy from "sort-by";
 import Swal from "sweetalert2";
+import { useLocation } from "react-router-dom";
 import api from "../../services/api";
 import { AuthContext } from "../../providers/AuthContext";
 import "react-tabs/style/react-tabs.css";
@@ -18,11 +19,13 @@ const sortMap = {
 
 const OurMangoes = () => {
 	const { addToCart } = useContext(AuthContext);
+	const location = useLocation();
 	const [products, setProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
 	const [recentReviews, setRecentReviews] = useState([]);
 	const [filters, setFilters] = useState({ search: "", category: "all", quality: "all", seller: "all", maxPrice: 500 });
 	const [sortOption, setSortOption] = useState("topRated");
+	const selectedProduct = location.state?.selectedProduct;
 
 	const deferredSearch = useDeferredValue(filters.search);
 
@@ -48,8 +51,7 @@ const OurMangoes = () => {
 
 	const filteredProducts = useMemo(() => {
 		const normalizedSearch = deferredSearch.trim().toLowerCase();
-
-		return products
+		const sortedProducts = products
 			.filter((product) => (filters.category === "all" ? true : product.category === filters.category))
 			.filter((product) => (filters.quality === "all" ? true : product.qualityGrade === filters.quality))
 			.filter((product) => (filters.seller === "all" ? true : product.sellerName === filters.seller))
@@ -63,7 +65,21 @@ const OurMangoes = () => {
 			})
 			.slice()
 			.sort(sortBy(...sortMap[sortOption]));
-	}, [deferredSearch, filters.category, filters.maxPrice, filters.quality, filters.seller, products, sortOption]);
+
+		if (!selectedProduct?._id) {
+			return sortedProducts;
+		}
+
+		const selectedIndex = sortedProducts.findIndex((product) => product._id === selectedProduct._id);
+
+		if (selectedIndex <= 0) {
+			return sortedProducts;
+		}
+
+		const [matchedProduct] = sortedProducts.splice(selectedIndex, 1);
+
+		return [matchedProduct, ...sortedProducts];
+	}, [deferredSearch, filters.category, filters.maxPrice, filters.quality, filters.seller, products, selectedProduct?._id, sortOption]);
 
 	const updateFilter = (key, value) => {
 		startTransition(() => {
@@ -88,7 +104,7 @@ const OurMangoes = () => {
 				<title>MangoMart | Marketplace</title>
 			</Helmet>
 
-			<section className="rounded-[2rem] bg-stone-950 px-6 py-10 text-white md:px-10">
+			<section className="hidden rounded-4xl bg-stone-950 px-6 py-10 text-white md:block md:px-10">
 				<p className="eyebrow text-amber-300">Buyer panel</p>
 				<h1 className="font-serif text-4xl font-bold md:text-6xl">Browse mango varieties with seller, quality, and price filters.</h1>
 				<p className="mt-4 max-w-3xl text-base leading-8 text-stone-300">
@@ -155,7 +171,7 @@ const OurMangoes = () => {
 				</aside>
 
 				<div className="space-y-6">
-					<div className="flex items-center justify-between rounded-[1.5rem] bg-white px-5 py-4 shadow-sm ring-1 ring-orange-100">
+					<div className="flex items-center justify-between rounded-3xl bg-white px-5 py-4 shadow-sm ring-1 ring-orange-100">
 						<p className="text-sm font-semibold uppercase tracking-[0.2em] text-stone-500">{filteredProducts.length} mango offers</p>
 						<p className="text-sm text-stone-500">Seller performance ranking and seasonal availability details are summarized below.</p>
 					</div>
@@ -199,14 +215,14 @@ const OurMangoes = () => {
 						))}
 					</div>
 					{filteredProducts.length === 0 && (
-						<div className="rounded-[1.5rem] bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-orange-100">
+						<div className="rounded-3xl bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-orange-100">
 							No products found. Add products in dashboard to populate the marketplace.
 						</div>
 					)}
 				</div>
 			</section>
 
-			<section className="rounded-[2rem] bg-white p-6 shadow-[0_24px_60px_rgba(122,77,12,0.08)] ring-1 ring-orange-100 md:p-8">
+			<section className="rounded-4xl bg-white p-6 shadow-[0_24px_60px_rgba(122,77,12,0.08)] ring-1 ring-orange-100 md:p-8">
 				<Tabs>
 					<TabList>
 						<Tab>Buyer protections</Tab>
