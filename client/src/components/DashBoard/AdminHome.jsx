@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
 import { AuthContext } from '../../providers/AuthContext';
 import api from '../../services/api';
 import { LOCAL_KEYS, readLocalCollection } from '../../services/localStore';
+import { SkeletonBlock } from '../SharedComponents/SkeletonCard';
 
 const palette = ['#ff8c42', '#ffb347', '#3d2b1f', '#8b5e34'];
 
@@ -12,6 +13,7 @@ const normalizePaymentStatus = (status) => (status === 'paid' ? 'cash on deliver
 const AdminHome = () => {
     const { profile } = useContext(AuthContext);
     const [analytics, setAnalytics] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
 
     const fallbackAnalytics = useMemo(() => {
         const products = readLocalCollection(LOCAL_KEYS.products, []);
@@ -63,15 +65,19 @@ const AdminHome = () => {
     useEffect(() => {
         const loadAnalytics = async () => {
             if (!profile?.role) {
+                setIsLoading(false);
                 return;
             }
 
+            setIsLoading(true);
             try {
                 const endpoint = profile.role === 'admin' ? '/analytics/admin' : profile.role === 'seller' ? '/analytics/seller' : '/analytics/buyer';
                 const response = await api.get(endpoint);
                 setAnalytics(response.data);
             } catch {
                 setAnalytics(fallbackAnalytics);
+            } finally {
+                setIsLoading(false);
             }
         };
 
@@ -129,43 +135,66 @@ const AdminHome = () => {
             </div>
 
             <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {statCards.map((card) => (
-                    <article key={card.label} className="rounded-[1.5rem] bg-[linear-gradient(180deg,_#fff,_#fff2de)] p-5 shadow-sm ring-1 ring-orange-100">
-                        <p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">{card.label}</p>
-                        <h2 className="mt-4 font-serif text-3xl font-bold text-stone-900">{card.value}</h2>
-                    </article>
-                ))}
+                {isLoading ? (
+                    Array.from({ length: 4 }).map((_, index) => (
+                        <article key={index} className="rounded-[1.5rem] bg-[linear-gradient(180deg,_#fff,_#fff2de)] p-5 shadow-sm ring-1 ring-orange-100">
+                            <SkeletonBlock className="h-3 w-20" />
+                            <SkeletonBlock className="mt-4 h-8 w-24" />
+                        </article>
+                    ))
+                ) : (
+                    statCards.map((card) => (
+                        <article key={card.label} className="rounded-[1.5rem] bg-[linear-gradient(180deg,_#fff,_#fff2de)] p-5 shadow-sm ring-1 ring-orange-100">
+                            <p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">{card.label}</p>
+                            <h2 className="mt-4 font-serif text-3xl font-bold text-stone-900">{card.value}</h2>
+                        </article>
+                    ))
+                )}
             </section>
 
             <section className="grid gap-6 xl:grid-cols-[1.4fr_0.8fr]">
                 <article className="rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-orange-100">
                     <h2 className="font-serif text-2xl font-bold text-stone-900">{profile?.role === 'buyer' ? 'Recent order movement' : 'Performance trend'}</h2>
                     <div className="mt-6 h-72">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={chartData}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#f5d7b2" />
-                                <XAxis dataKey="label" stroke="#7c5a3a" />
-                                <YAxis stroke="#7c5a3a" />
-                                <Tooltip />
-                                <Bar dataKey={profile?.role === 'buyer' ? 'total' : 'sales' in (chartData[0] || {}) ? 'sales' : 'revenue'} radius={[12, 12, 0, 0]} fill="#ff8c42" />
-                            </BarChart>
-                        </ResponsiveContainer>
+                        {isLoading ? (
+                            <div className="flex h-full items-end gap-3">
+                                {Array.from({ length: 6 }).map((_, index) => (
+                                    <SkeletonBlock key={index} className={`h-${(index % 4) + 3}0 w-full`} />
+                                ))}
+                            </div>
+                        ) : (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={chartData}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#f5d7b2" />
+                                    <XAxis dataKey="label" stroke="#7c5a3a" />
+                                    <YAxis stroke="#7c5a3a" />
+                                    <Tooltip />
+                                    <Bar dataKey={profile?.role === 'buyer' ? 'total' : 'sales' in (chartData[0] || {}) ? 'sales' : 'revenue'} radius={[12, 12, 0, 0]} fill="#ff8c42" />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        )}
                     </div>
                 </article>
 
                 <article className="rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-orange-100">
                     <h2 className="font-serif text-2xl font-bold text-stone-900">{profile?.role === 'admin' ? 'Role balance' : profile?.role === 'seller' ? 'Seller capacity mix' : 'Tracked order value'}</h2>
                     <div className="mt-6 h-72">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie data={pieData} dataKey="value" nameKey="name" outerRadius={100} innerRadius={55}>
-                                    {pieData.map((entry, index) => (
-                                        <Cell key={entry.name} fill={palette[index % palette.length]} />
-                                    ))}
-                                </Pie>
-                                <Tooltip />
-                            </PieChart>
-                        </ResponsiveContainer>
+                        {isLoading ? (
+                            <div className="flex h-full items-center justify-center">
+                                <div className="h-48 w-48 animate-pulse rounded-full bg-orange-100" />
+                            </div>
+                        ) : (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie data={pieData} dataKey="value" nameKey="name" outerRadius={100} innerRadius={55}>
+                                        {pieData.map((entry, index) => (
+                                            <Cell key={entry.name} fill={palette[index % palette.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        )}
                     </div>
                 </article>
             </section>

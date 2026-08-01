@@ -7,6 +7,7 @@ import Swal from "sweetalert2";
 import { useLocation } from "react-router-dom";
 import api from "../../services/api";
 import { AuthContext } from "../../providers/AuthContext";
+import SkeletonCard from "../SharedComponents/SkeletonCard";
 import "react-tabs/style/react-tabs.css";
 import "@smastrom/react-rating/style.css";
 
@@ -23,6 +24,7 @@ const OurMangoes = () => {
 	const [products, setProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
 	const [recentReviews, setRecentReviews] = useState([]);
+	const [isLoading, setIsLoading] = useState(true);
 	const [filters, setFilters] = useState({ search: "", category: "all", quality: "all", seller: "all", maxPrice: 500 });
 	const [sortOption, setSortOption] = useState("topRated");
 	const selectedProduct = location.state?.selectedProduct;
@@ -31,6 +33,7 @@ const OurMangoes = () => {
 
 	useEffect(() => {
 		const loadCatalog = async () => {
+			setIsLoading(true);
 			try {
 				const [productResponse, categoryResponse, reviewResponse] = await Promise.all([api.get("/products"), api.get("/categories"), api.get("/reviews")]);
 
@@ -41,6 +44,8 @@ const OurMangoes = () => {
 				setProducts([]);
 				setCategories([]);
 				setRecentReviews([]);
+			} finally {
+				setIsLoading(false);
 			}
 		};
 
@@ -202,89 +207,86 @@ const OurMangoes = () => {
 					</div>
 
 					<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-						{filteredProducts.map((product) => (
-							<article
-	key={product._id}
-	className="group relative overflow-hidden rounded-2xl bg-white shadow-[0_18px_40px_rgba(36,56,43,0.12)] ring-1 ring-[#E4DCC5] transition-shadow hover:shadow-[0_24px_54px_rgba(36,56,43,0.18)]"
->
-	{/* Photo + stamp */}
-	<div className="relative">
-		<img src={product.image} alt={product.name} className="h-36 w-full object-cover" />
-		<div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#24382B]/40 to-transparent" />
+						{isLoading ? (
+							[1, 2, 3, 4, 5, 6].map((item) => <SkeletonCard key={item} className="h-full" />)
+						) : (
+							filteredProducts.map((product) => (
+								<article
+									key={product._id}
+									className="group relative overflow-hidden rounded-2xl bg-white shadow-[0_18px_40px_rgba(36,56,43,0.12)] ring-1 ring-[#E4DCC5] transition-shadow hover:shadow-[0_24px_54px_rgba(36,56,43,0.18)]"
+								>
+									<div className="relative">
+										<img src={product.image} alt={product.name} className="h-36 w-full object-cover" />
+										<div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#24382B]/40 to-transparent" />
+										<div className="absolute -bottom-5 right-4 flex h-12 w-12 rotate-[-8deg] flex-col items-center justify-center rounded-full border-2 border-dashed border-[#B54B32] bg-white text-center shadow-md">
+											<span className="text-[7px] font-bold uppercase tracking-[0.1em] text-[#B54B32]">Grade</span>
+											<span className="font-serif text-sm font-bold leading-none text-[#B54B32]">{product.qualityGrade}</span>
+										</div>
+									</div>
 
-		{/* Signature element: rotated grading stamp */}
-		<div className="absolute -bottom-5 right-4 flex h-12 w-12 rotate-[-8deg] flex-col items-center justify-center rounded-full border-2 border-dashed border-[#B54B32] bg-white text-center shadow-md">
-			<span className="text-[7px] font-bold uppercase tracking-[0.1em] text-[#B54B32]">Grade</span>
-			<span className="font-serif text-sm font-bold leading-none text-[#B54B32]">{product.qualityGrade}</span>
-		</div>
-	</div>
+									<div className="space-y-2.5 px-4 pb-4 pt-6">
+										<div>
+											<p className="font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-[#7A8F6C]">{product.variety}</p>
+											<h3 className="font-serif text-lg font-bold leading-tight text-[#24382B]">{product.name}</h3>
+										</div>
 
-	<div className="space-y-2.5 px-4 pb-4 pt-6">
-		{/* Eyebrow + name */}
-		<div>
-			<p className="font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-[#7A8F6C]">{product.variety}</p>
-			<h3 className="font-serif text-lg font-bold leading-tight text-[#24382B]">{product.name}</h3>
-		</div>
+										<p className="line-clamp-2 text-xs leading-5 text-[#5B5645]">{product.description}</p>
 
-		<p className="line-clamp-2 text-xs leading-5 text-[#5B5645]">{product.description}</p>
+										<div className="flex items-center justify-between border-y border-dashed border-[#E4DCC5] py-1.5">
+											<Rating style={{ maxWidth: 80 }} value={product.rating} readOnly />
+											<span className="font-mono text-[11px] text-[#8A8471]">{product.reviewCount} reviews</span>
+										</div>
 
-		{/* Rating row */}
-		<div className="flex items-center justify-between border-y border-dashed border-[#E4DCC5] py-1.5">
-			<Rating style={{ maxWidth: 80 }} value={product.rating} readOnly />
-			<span className="font-mono text-[11px] text-[#8A8471]">{product.reviewCount} reviews</span>
-		</div>
+										<div className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border border-[#E4DCC5] bg-[#F3EEDD] px-3 py-2 font-mono text-[10px] text-[#5B5645]">
+											<div>
+												<span className="block text-[#8A8471]">Origin</span>
+												<span className="font-semibold text-[#24382B]">{product.origin}</span>
+											</div>
+											<div>
+												<span className="block text-[#8A8471]">In stock</span>
+												<span className="font-semibold text-[#24382B]">{product.stock} kg</span>
+											</div>
+											<div>
+												<span className="block text-[#8A8471]">Seller</span>
+												<span className="font-semibold text-[#24382B]">{product.sellerName}</span>
+											</div>
+											<div>
+												<span className="block text-[#8A8471]">Min. order</span>
+												<span className="font-semibold text-[#24382B]">{product.minOrder} kg</span>
+											</div>
+										</div>
 
-		{/* Shipping-label style details box */}
-		<div className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border border-[#E4DCC5] bg-[#F3EEDD] px-3 py-2 font-mono text-[10px] text-[#5B5645]">
-			<div>
-				<span className="block text-[#8A8471]">Origin</span>
-				<span className="font-semibold text-[#24382B]">{product.origin}</span>
-			</div>
-			<div>
-				<span className="block text-[#8A8471]">In stock</span>
-				<span className="font-semibold text-[#24382B]">{product.stock} kg</span>
-			</div>
-			<div>
-				<span className="block text-[#8A8471]">Seller</span>
-				<span className="font-semibold text-[#24382B]">{product.sellerName}</span>
-			</div>
-			<div>
-				<span className="block text-[#8A8471]">Min. order</span>
-				<span className="font-semibold text-[#24382B]">{product.minOrder} kg</span>
-			</div>
-		</div>
-
-		{/* Price + actions */}
-		<div className="flex flex-wrap items-end justify-between gap-2 pt-1">
-			<div>
-				<p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#8A8471]">Price</p>
-				<p className="font-serif text-xl font-bold text-[#24382B]">
-					৳{product.price}
-					<span className="ml-1 font-mono text-xs font-normal text-[#8A8471]">/kg</span>
-				</p>
-			</div>
-			<div className="flex flex-wrap gap-2">
-				<button
-					onClick={() => handleAddToCart(product)}
-					className="rounded-full bg-[#24382B] px-4 py-2 text-xs font-bold uppercase tracking-[0.15em] text-white transition hover:bg-[#B54B32]"
-				>
-					Add to cart
-				</button>
-				{profile?.role === "admin" && (
-					<button
-						onClick={() => handleDeleteProduct(product)}
-						className="rounded-full border border-[#B54B32] px-4 py-2 text-xs font-bold uppercase tracking-[0.15em] text-[#B54B32] transition hover:bg-[#B54B32] hover:text-white"
-					>
-						Delete
-					</button>
-				)}
-			</div>
-		</div>
-	</div>
-</article>
-						))}
+										<div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+											<div>
+												<p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#8A8471]">Price</p>
+												<p className="font-serif text-xl font-bold text-[#24382B]">
+													৳{product.price}
+													<span className="ml-1 font-mono text-xs font-normal text-[#8A8471]">/kg</span>
+												</p>
+											</div>
+											<div className="flex flex-wrap gap-2">
+												<button
+													onClick={() => handleAddToCart(product)}
+													className="rounded-full bg-[#24382B] px-4 py-2 text-xs font-bold uppercase tracking-[0.15em] text-white transition hover:bg-[#B54B32]"
+												>
+													Add to cart
+												</button>
+												{profile?.role === "admin" && (
+													<button
+														onClick={() => handleDeleteProduct(product)}
+														className="rounded-full border border-[#B54B32] px-4 py-2 text-xs font-bold uppercase tracking-[0.15em] text-[#B54B32] transition hover:bg-[#B54B32] hover:text-white"
+													>
+														Delete
+													</button>
+												)}
+											</div>
+										</div>
+									</div>
+								</article>
+								))
+						)}
 					</div>
-					{filteredProducts.length === 0 && (
+					{!isLoading && filteredProducts.length === 0 && (
 						<div className="rounded-3xl bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-orange-100">
 							No products found. Add products in dashboard to populate the marketplace.
 						</div>
@@ -313,25 +315,33 @@ const OurMangoes = () => {
 					</TabPanel>
 					<TabPanel>
 						<div className="grid gap-4 md:grid-cols-2">
-							{categories.map((category) => (
-								<div key={category.name} className="rounded-[1.25rem] bg-stone-950 p-5 text-white">
-									<p className="text-lg font-bold">{category.name}</p>
-									<p className="mt-2 text-sm text-stone-300">{category.season}</p>
-									<p className="mt-4 text-xs uppercase tracking-[0.25em] text-amber-300">Quality: {category.qualityGrades.join(", ")}</p>
-								</div>
-							))}
+							{isLoading ? (
+								[1, 2].map((item) => <div key={item} className="h-32 animate-pulse rounded-[1.25rem] bg-stone-200" />)
+							) : (
+								categories.map((category) => (
+									<div key={category.name} className="rounded-[1.25rem] bg-stone-950 p-5 text-white">
+										<p className="text-lg font-bold">{category.name}</p>
+										<p className="mt-2 text-sm text-stone-300">{category.season}</p>
+										<p className="mt-4 text-xs uppercase tracking-[0.25em] text-amber-300">Quality: {category.qualityGrades.join(", ")}</p>
+									</div>
+								))
+							)}
 						</div>
 					</TabPanel>
 					<TabPanel>
 						<div className="grid gap-4 md:grid-cols-2">
-							{recentReviews.map((review, index) => (
-								<div key={`${review._id || review.productId}-${index}`} className="rounded-[1.25rem] bg-orange-50 p-5">
-									<p className="font-bold text-stone-900">{review.productName}</p>
-									<div className="my-3"><Rating style={{ maxWidth: 92 }} value={review.rating} readOnly /></div>
-									<p className="text-sm leading-7 text-stone-600">{review.comment}</p>
-								</div>
-							))}
-							{recentReviews.length === 0 && (
+							{isLoading ? (
+								[1, 2].map((item) => <div key={item} className="h-32 animate-pulse rounded-[1.25rem] bg-orange-100" />)
+							) : (
+								recentReviews.map((review, index) => (
+									<div key={`${review._id || review.productId}-${index}`} className="rounded-[1.25rem] bg-orange-50 p-5">
+										<p className="font-bold text-stone-900">{review.productName}</p>
+										<div className="my-3"><Rating style={{ maxWidth: 92 }} value={review.rating} readOnly /></div>
+										<p className="text-sm leading-7 text-stone-600">{review.comment}</p>
+									</div>
+								))
+							)}
+							{!isLoading && recentReviews.length === 0 && (
 								<div className="rounded-[1.25rem] bg-orange-50 p-5 text-sm text-stone-600">
 									No reviews in database yet.
 								</div>

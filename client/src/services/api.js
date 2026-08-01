@@ -1,7 +1,8 @@
 import axios from "axios";
-
+// https://server-beta-kohl.vercel.app/
+// http://localhost:5100
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5100",
+  baseURL: import.meta.env.VITE_API_URL || "https://server-beta-kohl.vercel.app/",
 });
 
 api.interceptors.request.use((config) => {

@@ -8,6 +8,18 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { user, profile, cartCount, logOut } = useContext(AuthContext);
 
+  const avatarName = profile?.name || user?.displayName || user?.email || "User";
+  const avatarFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+    avatarName
+  )}&background=f97316&color=fff`;
+
+  const avatarSrc = profile?.photoURL || user?.photoURL || avatarFallback;
+
+  const handleImgError = (e) => {
+    e.currentTarget.onerror = null;
+    e.currentTarget.src = avatarFallback;
+  };
+
   const navLinks = [
     { to: "/", label: "Home" },
     { to: "/shop", label: "Marketplace" },
@@ -88,17 +100,7 @@ export default function Navbar() {
 
       <div className="avatar">
         <div className="w-10 rounded-full ring ring-orange-400 ring-offset-2">
-          {user.photoURL ? (
-            <img
-              src={user.photoURL}
-              alt={user.displayName || "User"}
-            />
-          ) : (
-            <img
-              src="https://ui-avatars.com/api/?name=User&background=f97316&color=fff"
-              alt="User"
-            />
-          )}
+          <img src={avatarSrc} alt={avatarName} onError={handleImgError} />
         </div>
       </div>
     </div>

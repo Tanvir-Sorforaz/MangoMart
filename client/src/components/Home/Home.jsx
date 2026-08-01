@@ -9,6 +9,7 @@ import { Autoplay, Pagination } from "swiper/modules";
 import { FaArrowRightLong } from "react-icons/fa6";
 import api from "../../services/api";
 import { LOCAL_KEYS, readLocalCollection } from "../../services/localStore";
+import SkeletonCard from "../SharedComponents/SkeletonCard";
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import "swiper/css";
 import "swiper/css/pagination";
@@ -19,9 +20,11 @@ const Home = () => {
 	const [featuredProducts, setFeaturedProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
 	const [testimonials, setTestimonials] = useState([]);
+	const [isLoading, setIsLoading] = useState(true);
 
 	useEffect(() => {
 		const loadHomeData = async () => {
+			setIsLoading(true);
 			try {
 				const [featuredResponse, categoryResponse, testimonialResponse] = await Promise.all([
 					api.get("/products/featured"),
@@ -36,6 +39,8 @@ const Home = () => {
 				setFeaturedProducts([]);
 				setCategories(readLocalCollection(LOCAL_KEYS.categories, []));
 				setTestimonials([]);
+			} finally {
+				setIsLoading(false);
 			}
 		};
 
@@ -121,48 +126,62 @@ const Home = () => {
 					<Link to="/shop" className="text-sm font-bold uppercase tracking-[0.25em] text-orange-600">See all varieties</Link>
 				</div>
 
-				<Swiper modules={[Autoplay, Pagination]} slidesPerView={1.1} spaceBetween={20} autoplay={{ delay: 2600 }} pagination={{ clickable: true }} breakpoints={{ 768: { slidesPerView: 2 }, 1200: { slidesPerView: 3 } }}>
-					{featuredProducts.map((product) => (
-						<SwiperSlide key={product._id}>
-							<article
-								onClick={() => navigate("/shop", { state: { selectedProduct: product } })}
-								role="button"
-								tabIndex={0}
-								onKeyDown={(event) => {
-									if (event.key === "Enter" || event.key === " ") {
-										event.preventDefault();
-										navigate("/shop", { state: { selectedProduct: product } });
-									}
-								}}
-								className="h-full cursor-pointer rounded-[2rem] bg-white p-5 shadow-[0_24px_60px_rgba(122,77,12,0.12)] ring-1 ring-orange-100 transition hover:-translate-y-1 hover:shadow-[0_28px_70px_rgba(122,77,12,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-							>
-								<img src={product.image} alt={product.name} className="h-64 w-full rounded-[1.5rem] object-cover" />
-								<div className="mt-5 space-y-3">
-									<div className="flex items-start justify-between gap-4">
-										<div>
-											<p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">{product.category}</p>
-											<h3 className="font-serif text-2xl font-bold text-stone-900">{product.name}</h3>
-										</div>
-										<span className="rounded-full bg-stone-900 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-white">{product.qualityGrade}</span>
-									</div>
-									<p className="text-sm leading-7 text-stone-600">{product.description}</p>
-									<div className="flex items-center justify-between">
-										<Rating style={{ maxWidth: 96 }} value={product.rating} readOnly />
-										<p className="text-sm text-stone-500">{product.reviewCount} reviews</p>
-									</div>
-									<div className="flex items-center justify-between border-t border-stone-100 pt-3">
-										<p className="text-sm text-stone-500">Seller: {product.sellerName}</p>
-										<p className="text-xl font-bold text-stone-900">৳{product.price}/kg</p>
-									</div>
+				{isLoading ? (
+					<Swiper modules={[Autoplay, Pagination]} slidesPerView={1.1} spaceBetween={20} autoplay={{ delay: 2600 }} pagination={{ clickable: true }} breakpoints={{ 768: { slidesPerView: 2 }, 1200: { slidesPerView: 3 } }}>
+						{[1, 2, 3].map((item) => (
+							<SwiperSlide key={item}>
+								<div className="h-full">
+									<SkeletonCard compact />
 								</div>
-							</article>
-						</SwiperSlide>
-					))}
-				</Swiper>
-				{featuredProducts.length === 0 && (
-					<div className="rounded-[1.5rem] bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-orange-100">
-						No featured products yet. Add real products from your dashboard.
-					</div>
+							</SwiperSlide>
+						))}
+					</Swiper>
+				) : (
+					<>
+						<Swiper modules={[Autoplay, Pagination]} slidesPerView={1.1} spaceBetween={20} autoplay={{ delay: 2600 }} pagination={{ clickable: true }} breakpoints={{ 768: { slidesPerView: 2 }, 1200: { slidesPerView: 3 } }}>
+							{featuredProducts.map((product) => (
+								<SwiperSlide key={product._id}>
+									<article
+										onClick={() => navigate("/shop", { state: { selectedProduct: product } })}
+										role="button"
+										tabIndex={0}
+										onKeyDown={(event) => {
+											if (event.key === "Enter" || event.key === " ") {
+												event.preventDefault();
+												navigate("/shop", { state: { selectedProduct: product } });
+											}
+										}}
+										className="h-full cursor-pointer rounded-[2rem] bg-white p-5 shadow-[0_24px_60px_rgba(122,77,12,0.12)] ring-1 ring-orange-100 transition hover:-translate-y-1 hover:shadow-[0_28px_70px_rgba(122,77,12,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+									>
+										<img src={product.image} alt={product.name} className="h-64 w-full rounded-[1.5rem] object-cover" />
+										<div className="mt-5 space-y-3">
+											<div className="flex items-start justify-between gap-4">
+												<div>
+													<p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">{product.category}</p>
+													<h3 className="font-serif text-2xl font-bold text-stone-900">{product.name}</h3>
+												</div>
+												<span className="rounded-full bg-stone-900 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-white">{product.qualityGrade}</span>
+											</div>
+											<p className="text-sm leading-7 text-stone-600">{product.description}</p>
+											<div className="flex items-center justify-between">
+												<Rating style={{ maxWidth: 96 }} value={product.rating} readOnly />
+												<p className="text-sm text-stone-500">{product.reviewCount} reviews</p>
+											</div>
+											<div className="flex items-center justify-between border-t border-stone-100 pt-3">
+												<p className="text-sm text-stone-500">Seller: {product.sellerName}</p>
+												<p className="text-xl font-bold text-stone-900">৳{product.price}/kg</p>
+											</div>
+										</div>
+									</article>
+								</SwiperSlide>
+							))}
+						</Swiper>
+						{featuredProducts.length === 0 && (
+							<div className="rounded-[1.5rem] bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-orange-100">
+								No featured products yet. Add real products from your dashboard.
+							</div>
+						)}
+					</>
 				)}
 			</section>
 
@@ -195,13 +214,23 @@ const Home = () => {
 					<h2 className="section-title text-white">Category windows and quality grades stay visible before buyers commit.</h2>
 				</div>
 				<div className="grid gap-4 sm:grid-cols-2">
-					{categories.map((category) => (
-						<div key={category.name} className="rounded-[1.5rem] border border-white/10 bg-white/5 p-5">
-							<p className="text-lg font-bold">{category.name}</p>
-							<p className="mt-2 text-sm text-stone-300">Season: {category.season}</p>
-							<p className="mt-3 text-xs uppercase tracking-[0.25em] text-amber-300">Grades: {category.qualityGrades.join(" / ")}</p>
-						</div>
-					))}
+					{isLoading ? (
+						[1, 2].map((item) => (
+							<div key={item} className="rounded-[1.5rem] border border-white/10 bg-white/5 p-5">
+								<div className="h-4 w-24 animate-pulse rounded bg-white/20" />
+								<div className="mt-3 h-3 w-32 animate-pulse rounded bg-white/10" />
+								<div className="mt-4 h-3 w-full animate-pulse rounded bg-white/10" />
+							</div>
+						))
+					) : (
+						categories.map((category) => (
+							<div key={category.name} className="rounded-[1.5rem] border border-white/10 bg-white/5 p-5">
+								<p className="text-lg font-bold">{category.name}</p>
+								<p className="mt-2 text-sm text-stone-300">Season: {category.season}</p>
+								<p className="mt-3 text-xs uppercase tracking-[0.25em] text-amber-300">Grades: {category.qualityGrades.join(" / ")}</p>
+							</div>
+						))
+					)}
 				</div>
 			</section>
 
@@ -210,7 +239,13 @@ const Home = () => {
 					<p className="eyebrow">Marketplace proof</p>
 					<h2 className="section-title">What each side of the platform needs from the system</h2>
 				</div>
-				{testimonials.length > 0 ? (
+				{isLoading ? (
+					<div className="space-y-4 rounded-[1.5rem] bg-orange-50 p-6">
+						<div className="h-6 w-3/4 animate-pulse rounded bg-orange-200" />
+						<div className="h-6 w-2/3 animate-pulse rounded bg-orange-200" />
+						<div className="h-4 w-24 animate-pulse rounded bg-orange-100" />
+					</div>
+				) : testimonials.length > 0 ? (
 					<Carousel showArrows infiniteLoop showStatus={false} showThumbs={false} autoPlay interval={3800}>
 						{testimonials.map((testimonial) => (
 							<div key={testimonial.name} className="mx-auto max-w-3xl px-4 py-10 text-left">

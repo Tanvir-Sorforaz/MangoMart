@@ -6,6 +6,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import { AuthContext } from '../../providers/AuthContext';
 import api from '../../services/api';
 import { LOCAL_KEYS, readLocalCollection, writeLocalCollection } from '../../services/localStore';
+import { SkeletonBlock } from '../SharedComponents/SkeletonCard';
 
 const stripePromise = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
     ? loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY)
@@ -73,6 +74,7 @@ const ManageItems = () => {
     const checkoutForm = useForm();
     const [checkoutData, setCheckoutData] = useState(null);
     const [products, setProducts] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
 
     const sellerProducts = useMemo(() => {
         if (profile?.role === 'admin') {
@@ -90,6 +92,7 @@ const ManageItems = () => {
         }
 
         const loadProducts = async () => {
+            setIsLoading(true);
             try {
                 const endpoint = profile?.role === 'admin' ? '/products' : '/products/seller/my';
                 const response = await api.get(endpoint);
@@ -97,6 +100,8 @@ const ManageItems = () => {
             } catch {
                 const localProducts = readLocalCollection(LOCAL_KEYS.products, []);
                 setProducts(localProducts);
+            } finally {
+                setIsLoading(false);
             }
         };
 
@@ -265,11 +270,31 @@ const ManageItems = () => {
             </div>
 
             <div className="space-y-4">
-                {sellerProducts.map((product) => (
-                    <article
-                        key={product._id}
-                        className="flex flex-col gap-5 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-orange-100 lg:flex-row lg:items-start"
-                    >
+                {isLoading ? (
+                    Array.from({ length: 3 }).map((_, index) => (
+                        <article key={index} className="flex flex-col gap-5 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-orange-100 lg:flex-row lg:items-start">
+                            <SkeletonBlock className="h-24 w-full rounded-[1.25rem] lg:h-24 lg:w-24" />
+                            <div className="flex-1 space-y-4">
+                                <SkeletonBlock className="h-6 w-40" />
+                                <SkeletonBlock className="h-4 w-24" />
+                                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <SkeletonBlock className="h-12 w-full" />
+                                    <SkeletonBlock className="h-12 w-full" />
+                                    <SkeletonBlock className="h-12 w-full" />
+                                </div>
+                                <div className="flex gap-3">
+                                    <SkeletonBlock className="h-10 w-32" />
+                                    <SkeletonBlock className="h-10 w-28" />
+                                </div>
+                            </div>
+                        </article>
+                    ))
+                ) : (
+                    sellerProducts.map((product) => (
+                        <article
+                            key={product._id}
+                            className="flex flex-col gap-5 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-orange-100 lg:flex-row lg:items-start"
+                        >
                         <img
                             src={product.image}
                             alt={product.name}
@@ -334,7 +359,8 @@ const ManageItems = () => {
                             </div>
                         </div>
                     </article>
-                ))}
+                    ))
+                )}
             </div>
         </div>
     );
