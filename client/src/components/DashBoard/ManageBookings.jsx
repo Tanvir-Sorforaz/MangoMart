@@ -4,6 +4,22 @@ import { AuthContext } from '../../providers/AuthContext';
 import api from '../../services/api';
 import { LOCAL_KEYS, readLocalCollection, writeLocalCollection } from '../../services/localStore';
 
+const normalizePaymentStatus = (status) => (status === 'paid' ? 'cash on delivery' : (status || 'pending'));
+const formatOrderTime = (timestamp) => timestamp
+    ? new Date(timestamp).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    : 'Time unavailable';
+
+const fulfillmentBadgeStyle = (status) => {
+    const statusStyles = {
+        processing: 'bg-orange-100 text-orange-800',
+        packed: 'bg-amber-100 text-amber-900',
+        shipped: 'bg-sky-100 text-sky-800',
+        delivered: 'bg-emerald-100 text-emerald-900',
+    };
+
+    return statusStyles[status] || 'bg-stone-100 text-stone-700';
+};
+
 const ManageBookings = () => {
     const { profile } = useContext(AuthContext);
     const [orders, setOrders] = useState([]);
@@ -60,12 +76,12 @@ const ManageBookings = () => {
                                     <h2 className="mt-2 font-serif text-2xl font-bold text-stone-900">{order.items.map((item) => item.productName).join(', ')}</h2>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-sm text-stone-500">Payment: {order.paymentStatus}</p>
+                                    <p className="text-sm text-stone-500">Payment: {normalizePaymentStatus(order.paymentStatus)}</p>
                                     <p className="text-lg font-bold text-stone-900">{order.fulfillmentStatus}</p>
                                 </div>
                             </div>
                             <div className="mt-5 flex flex-wrap gap-3 text-sm text-stone-600">
-                                <span className="rounded-full bg-orange-50 px-3 py-2">Total: ${order.total}</span>
+                                <span className="rounded-full bg-orange-50 px-3 py-2">Total: ৳{order.total}</span>
                                 <span className="rounded-full bg-orange-50 px-3 py-2">Transaction: {order.transactionId || 'pending'}</span>
                             </div>
                         </article>
@@ -88,16 +104,21 @@ const ManageBookings = () => {
                         <div className="flex flex-wrap items-center justify-between gap-4">
                             <div>
                                 <p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">Buyer {order.buyerName}</p>
-                                <h2 className="mt-2 font-serif text-2xl font-bold text-stone-900">${order.total} total</h2>
+                                <h2 className="mt-2 font-serif text-2xl font-bold text-stone-900">৳{order.total} total</h2>
                                 <p className="mt-2 text-sm text-stone-500">{order.items.map((item) => `${item.productName} x${item.quantity}`).join(', ')}</p>
                             </div>
-                            <div className="flex flex-wrap items-center gap-3">
-                                <span className="rounded-full bg-orange-50 px-3 py-2 text-sm">Payment: {order.paymentStatus}</span>
-                                <select value={order.fulfillmentStatus} onChange={(event) => updateStatus(order._id, event.target.value)} className="select select-bordered rounded-2xl border-stone-200 bg-white">
-                                    {['processing', 'packed', 'shipped', 'delivered'].map((status) => (
-                                        <option key={status} value={status}>{status}</option>
-                                    ))}
-                                </select>
+                            <div className="flex flex-col gap-2 text-sm">
+                                <span className="rounded-full bg-orange-50 px-3 py-2">Payment: {normalizePaymentStatus(order.paymentStatus)}</span>
+                                <span className="rounded-full bg-orange-50 px-3 py-2">Ordered On: {formatOrderTime(order.createdAt)}</span>
+                                {profile?.role === 'seller' ? (
+                                    <select value={order.fulfillmentStatus} onChange={(event) => updateStatus(order._id, event.target.value)} className="select select-bordered rounded-2xl border-stone-200 bg-white">
+                                        {['processing', 'packed', 'shipped', 'delivered'].map((status) => (
+                                            <option key={status} value={status}>{status}</option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <span className={`rounded-full px-3 py-2 text-sm font-semibold ${fulfillmentBadgeStyle(order.fulfillmentStatus)}`}>{order.fulfillmentStatus}</span>
+                                )}
                             </div>
                         </div>
                     </article>

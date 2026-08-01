@@ -3,10 +3,54 @@ import { useForm } from 'react-hook-form';
 import Swal from 'sweetalert2';
 import { Rating } from '@smastrom/react-rating';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Search, ShieldCheck, Loader2 } from 'lucide-react';
 import { AuthContext } from '../../providers/AuthContext';
 import api from '../../services/api';
 import { LOCAL_KEYS, readLocalCollection, writeLocalCollection } from '../../services/localStore';
 import '@smastrom/react-rating/style.css';
+
+// Visual-only maps for the admin moderation design. Purely presentational —
+// none of these touch the actual verification/status values coming from data.
+const statusRail = {
+    approved: 'bg-emerald-500',
+    pending: 'bg-amber-400',
+    rejected: 'bg-stone-300',
+};
+
+const sellerPill = {
+    approved: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    pending: 'bg-amber-50 text-amber-700 ring-amber-200',
+    rejected: 'bg-stone-100 text-stone-600 ring-stone-200',
+};
+
+const rolePill = {
+    admin: 'bg-red-400 text-black ring-violet-200',
+    seller: 'bg-blue-50 text-blue-700 ring-blue-200',
+    buyer: 'bg-stone-50 text-stone-600 ring-stone-200',
+};
+
+// Same decision the reference design makes: once a seller is approved there's
+// no Approve button left; rejected sellers can still be approved, just not
+// rejected again; blocked accounts only ever show Unblock. Purely about which
+// buttons render — updateVerification/toggleUserStatus themselves are unchanged.
+function adminActionsFor(user) {
+    if (user.role === 'admin') {
+        return [];
+    }
+    if (user.status === 'blocked') {
+        return ['unblock'];
+    }
+    if (user.sellerVerification === 'pending') {
+        return ['approve', 'reject', 'block'];
+    }
+    if (user.sellerVerification === 'approved') {
+        return ['reject', 'block'];
+    }
+    if (user.sellerVerification === 'rejected') {
+        return ['approve', 'block'];
+    }
+    return ['block'];
+}
 
 const AllUsers = () => {
     const { profile } = useContext(AuthContext);
@@ -15,6 +59,12 @@ const AllUsers = () => {
     const [buyerOrders, setBuyerOrders] = useState([]);
     const [rating, setRating] = useState(4);
     const reviewForm = useForm();
+
+    // UI-only state for the admin moderation view (search, filter, per-row loading).
+    // Does not change any existing data-fetching or mutation logic.
+    const [adminSearch, setAdminSearch] = useState('');
+    const [adminFilter, setAdminFilter] = useState('all');
+    const [pendingUserId, setPendingUserId] = useState(null);
 
     const localUsers = useMemo(() => readLocalCollection(LOCAL_KEYS.users, []), []);
     const localOrders = useMemo(() => readLocalCollection(LOCAL_KEYS.orders, []), []);
@@ -112,6 +162,17 @@ const AllUsers = () => {
         } : user));
     };
 
+    // Thin UI-only wrapper so buttons can show a per-row spinner while
+    // toggleUserStatus/updateVerification run. The functions themselves are untouched.
+    const runAdminAction = async (userId, action) => {
+        setPendingUserId(userId);
+        try {
+            await action();
+        } finally {
+            setPendingUserId(null);
+        }
+    };
+
     const submitReview = async (values) => {
         const payload = {
             productId: values.productId,
@@ -138,33 +199,156 @@ const AllUsers = () => {
     };
 
     if (profile?.role === 'admin') {
+        const adminCounts = {
+            pending: users.filter((user) => user.sellerVerification === 'pending').length,
+            approved: users.filter((user) => user.sellerVerification === 'approved' && user.status !== 'blocked').length,
+            blocked: users.filter((user) => user.status === 'blocked').length,
+        };
+
+        const visibleUsers = users
+            .filter((user) => {
+                if (adminFilter === 'pending') return user.sellerVerification === 'pending';
+                if (adminFilter === 'approved') return user.sellerVerification === 'approved' && user.status !== 'blocked';
+                if (adminFilter === 'blocked') return user.status === 'blocked';
+                return true;
+            })
+            .filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(adminSearch.toLowerCase()));
+
         return (
-            <div className="space-y-6">
-                <div>
-                    <p className="eyebrow">Admin moderation</p>
-                    <h1 className="section-title">Approve sellers and manage user access</h1>
+            <div className="space-y-6 rounded-[2rem] bg-orange-50/60 p-6">
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p className="eyebrow flex items-center gap-2">
+                            <ShieldCheck size={14} />
+                            Admin moderation
+                        </p>
+                        <h1 className="section-title">Approve sellers and manage user access</h1>
+                    </div>
+
+                    <div className="flex gap-3">
+                        <AdminStatChip label="Pending" value={adminCounts.pending} tone="text-amber-600" />
+                        <AdminStatChip label="Approved" value={adminCounts.approved} tone="text-emerald-600" />
+                        <AdminStatChip label="Blocked" value={adminCounts.blocked} tone="text-red-600" />
+                    </div>
                 </div>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex gap-1 rounded-full bg-orange-50 p-1">
+                        {[
+                            ['all', 'All'],
+                            ['pending', 'Pending'],
+                            ['approved', 'Approved'],
+                            ['blocked', 'Blocked'],
+                        ].map(([key, label]) => (
+                            <button
+                                key={key}
+                                onClick={() => setAdminFilter(key)}
+                                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                                    adminFilter === key ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-700'
+                                }`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="relative">
+                        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+                        <input
+                            value={adminSearch}
+                            onChange={(event) => setAdminSearch(event.target.value)}
+                            placeholder="Search name or email"
+                            className="w-full rounded-full border border-orange-100 bg-white py-2 pl-9 pr-4 text-sm text-stone-700 outline-none focus:border-orange-300 focus:ring-2 focus:ring-orange-100 sm:w-64"
+                        />
+                    </div>
+                </div>
+
                 <div className="space-y-4">
-                    {users.map((user) => (
-                        <article key={user._id} className="grid gap-4 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-orange-100 lg:grid-cols-[1fr_auto] lg:items-center">
-                            <div>
-                                <p className="font-serif text-2xl font-bold text-stone-900">{user.name}</p>
-                                <p className="text-sm text-stone-500">{user.email}</p>
-                                <div className="mt-3 flex flex-wrap gap-3 text-xs font-bold uppercase tracking-[0.2em]">
-                                    <span className="rounded-full bg-orange-50 px-3 py-2 text-orange-600">Role: {user.role}</span>
-                                    <span className="rounded-full bg-orange-50 px-3 py-2 text-orange-600">Seller status: {user.sellerVerification}</span>
-                                    <span className="rounded-full bg-orange-50 px-3 py-2 text-orange-600">Account: {user.status}</span>
+                    {visibleUsers.length === 0 && (
+                        <div className="rounded-2xl border border-dashed border-orange-100 bg-white py-14 text-center text-sm text-stone-400">
+                            No one matches this filter yet.
+                        </div>
+                    )}
+
+                    {visibleUsers.map((user) => {
+                        const isUpdating = pendingUserId === user._id;
+                        const actions = adminActionsFor(user);
+
+                        return (
+                            <article key={user._id} className="flex overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-100">
+                                <div className={`w-1.5 shrink-0 ${statusRail[user.sellerVerification] || 'bg-stone-200'}`} />
+
+                                <div className="flex flex-1 flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-serif text-lg font-bold text-stone-900">{user.name}</span>
+                                            {user.status === 'blocked' && (
+                                                <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-600 ring-1 ring-rose-200">
+                                                    Blocked
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="font-mono text-sm text-stone-700">{user.email}</p>
+
+                                        <div className="mt-2 flex flex-wrap gap-1.5">
+                                            <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ring-1 ${rolePill[user.role] || 'bg-stone-50 text-stone-600 ring-stone-200'}`}>
+                                                {user.role}
+                                            </span>
+                                            {user.role !== 'admin' && (
+                                                <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ring-1 ${sellerPill[user.sellerVerification] || 'bg-stone-50 text-stone-500 ring-stone-200'}`}>
+                                                    Seller: {(user.sellerVerification || 'not requested').replace('-', ' ')}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="flex shrink-0 gap-2">
+                                        {isUpdating ? (
+                                            <span className="flex items-center gap-2 rounded-full bg-stone-100 px-4 py-2 text-sm text-stone-500">
+                                                <Loader2 size={14} className="animate-spin" />
+                                                Saving
+                                            </span>
+                                        ) : (
+                                            <>
+                                                {actions.includes('approve') && (
+                                                    <button
+                                                        onClick={() => runAdminAction(user._id, () => updateVerification(user._id, 'approved'))}
+                                                        className="rounded-lg bg-green-600 px-4 py-2 text-xs font-bold uppercase tracking-wide text-white hover:bg-green-700"
+                                                    >
+                                                        Approve
+                                                    </button>
+                                                )}
+                                                {actions.includes('reject') && (
+                                                    <button
+                                                        onClick={() => runAdminAction(user._id, () => updateVerification(user._id, 'rejected'))}
+                                                        className="rounded-lg bg-red-500 px-4 py-2 text-xs font-bold uppercase tracking-wide text-white hover:bg-red-600"
+                                                    >
+                                                        Reject
+                                                    </button>
+                                                )}
+                                                {actions.includes('block') && (
+                                                    <button
+                                                        onClick={() => runAdminAction(user._id, () => toggleUserStatus(user._id, 'blocked'))}
+                                                        className="rounded-lg bg-stone-950 px-4 py-2 text-xs font-bold uppercase tracking-wide text-white hover:bg-black"
+                                                    >
+                                                        Block
+                                                    </button>
+                                                )}
+                                                {actions.includes('unblock') && (
+                                                    <button
+                                                        onClick={() => runAdminAction(user._id, () => toggleUserStatus(user._id, 'active'))}
+                                                        className="rounded-lg bg-stone-400 px-4 py-2 text-xs font-bold uppercase tracking-wide text-white hover:bg-stone-500"
+                                                    >
+                                                        Unblock
+                                                    </button>
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="flex flex-wrap gap-3">
-                                <button onClick={() => updateVerification(user._id, 'approved')} className="rounded-full bg-stone-900 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-white">Approve</button>
-                                <button onClick={() => updateVerification(user._id, 'rejected')} className="rounded-full bg-amber-500 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-white">Reject</button>
-                                <button onClick={() => toggleUserStatus(user._id, user.status === 'blocked' ? 'active' : 'blocked')} className="rounded-full bg-red-500 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-white">
-                                    {user.status === 'blocked' ? 'Unblock' : 'Block'}
-                                </button>
-                            </div>
-                        </article>
-                    ))}
+                            </article>
+                        );
+                    })}
                 </div>
             </div>
         );
@@ -179,7 +363,7 @@ const AllUsers = () => {
             }));
 
         return (
-            <div className="space-y-6">
+            <div className="space-y-6 rounded-[2rem] bg-amber-50/60 p-6">
                 <div>
                     <p className="eyebrow">Seller performance</p>
                     <h1 className="section-title">Sales history and ranking signals</h1>
@@ -233,5 +417,14 @@ const AllUsers = () => {
         </div>
     );
 };
+
+function AdminStatChip({ label, value, tone }) {
+    return (
+        <div className="rounded-xl border border-orange-100 bg-white px-4 py-2 text-center">
+            <div className={`text-lg font-semibold ${tone}`}>{value}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-stone-900">{label}</div>
+        </div>
+    );
+}
 
 export default AllUsers;

@@ -152,7 +152,7 @@ const Home = () => {
 									</div>
 									<div className="flex items-center justify-between border-t border-stone-100 pt-3">
 										<p className="text-sm text-stone-500">Seller: {product.sellerName}</p>
-										<p className="text-xl font-bold text-stone-900">${product.price}/kg</p>
+										<p className="text-xl font-bold text-stone-900">৳{product.price}/kg</p>
 									</div>
 								</div>
 							</article>

@@ -7,6 +7,8 @@ import { LOCAL_KEYS, readLocalCollection } from '../../services/localStore';
 
 const palette = ['#ff8c42', '#ffb347', '#3d2b1f', '#8b5e34'];
 
+const normalizePaymentStatus = (status) => (status === 'paid' ? 'cash on delivery' : (status || 'Pending'));
+
 const AdminHome = () => {
     const { profile } = useContext(AuthContext);
     const [analytics, setAnalytics] = useState(null);
@@ -83,20 +85,20 @@ const AdminHome = () => {
                 { label: 'Users', value: data.totalUsers },
                 { label: 'Sellers', value: data.totalSellers },
                 { label: 'Orders', value: data.totalOrders },
-                { label: 'Revenue', value: `$${data.totalRevenue}` },
+                { label: 'Revenue', value: `৳${data.totalRevenue}` },
             ]
         : profile?.role === 'seller'
             ? [
                     { label: 'Products', value: data.totalProducts },
                     { label: 'Available stock', value: `${data.availableStock} kg` },
                     { label: 'Orders', value: data.totalOrders },
-                    { label: 'Revenue', value: `$${data.revenue}` },
+                    { label: 'Revenue', value: `৳${data.revenue}` },
                 ]
             : [
                     { label: 'Orders', value: data.totalOrders },
-                    { label: 'Total spent', value: `$${data.spent}` },
+                    { label: 'Total spent', value: `৳${data.spent}` },
                     { label: 'Latest status', value: data.tracking?.[0]?.fulfillmentStatus || 'No orders yet' },
-                    { label: 'Payment', value: data.tracking?.[0]?.paymentStatus || 'Pending' },
+                    { label: 'Payment', value: normalizePaymentStatus(data.tracking?.[0]?.paymentStatus) },
                 ];
 
     const pieData = profile?.role === 'admin'

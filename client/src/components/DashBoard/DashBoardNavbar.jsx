@@ -25,7 +25,7 @@ const DashBoardNavbar = () => {
       { to: '/dashBoard/admin-home', label: 'Platform overview', icon: <AiOutlineHome className="w-5 h-5" /> },
       { to: '/dashBoard/all-users', label: 'Users and approvals', icon: <LuUsers className="w-5 h-5" /> },
       { to: '/dashBoard/manage-bookings', label: 'Orders and transactions', icon: <FiEdit className="w-5 h-5" /> },
-      { to: '/dashBoard/manage-items', label: 'Product queue', icon: <MdOutlineManageSearch className="w-5 h-5" /> },
+      { to: '/dashBoard/manage-items', label: 'All Products', icon: <MdOutlineManageSearch className="w-5 h-5" /> },
       { to: '/dashBoard/add-items', label: 'Add platform item', icon: <FiPlus className="w-5 h-5" /> },
       { to: '/dashBoard/admin-menu', label: 'Categories and grades', icon: <BiFoodMenu className="w-5 h-5" /> },
       { to: '/dashBoard/admin-shop', label: 'Season and rankings', icon: <HiOutlineShoppingBag className="w-5 h-5" /> },
@@ -34,7 +34,7 @@ const DashBoardNavbar = () => {
     seller: [
       { to: '/dashBoard/admin-home', label: 'Sales overview', icon: <AiOutlineHome className="w-5 h-5" /> },
       { to: '/dashBoard/add-items', label: 'Add mango product', icon: <FiPlus className="w-5 h-5" /> },
-      { to: '/dashBoard/manage-items', label: 'Stock and pricing', icon: <MdOutlineManageSearch className="w-5 h-5" /> },
+      { to: '/dashBoard/my-products', label: 'My Products', icon: <MdOutlineManageSearch className="w-5 h-5" /> },
       { to: '/dashBoard/manage-bookings', label: 'Received orders', icon: <FiEdit className="w-5 h-5" /> },
       { to: '/dashBoard/all-users', label: 'Sales history', icon: <LuUsers className="w-5 h-5" /> },
       { to: '/dashBoard/admin-menu', label: 'Quality guide', icon: <BiFoodMenu className="w-5 h-5" /> },

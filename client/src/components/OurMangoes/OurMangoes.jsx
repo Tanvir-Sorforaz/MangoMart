@@ -18,7 +18,7 @@ const sortMap = {
 };
 
 const OurMangoes = () => {
-	const { addToCart } = useContext(AuthContext);
+	const { addToCart, profile } = useContext(AuthContext);
 	const location = useLocation();
 	const [products, setProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
@@ -98,6 +98,31 @@ const OurMangoes = () => {
 		});
 	};
 
+	const handleDeleteProduct = async (product) => {
+		const result = await Swal.fire({
+			icon: "warning",
+			title: "Delete this product?",
+			text: "This action will remove it from the marketplace for everyone.",
+			showCancelButton: true,
+			confirmButtonText: "Delete",
+			cancelButtonText: "Cancel",
+			confirmButtonColor: "#ef4444",
+		});
+
+		if (!result.isConfirmed) {
+			return;
+		}
+
+		try {
+			await api.delete(`/products/${product._id}`);
+			setProducts((previousProducts) => previousProducts.filter((item) => item._id !== product._id));
+			Swal.fire({ icon: "success", title: "Product deleted", timer: 1000, showConfirmButton: false });
+		} catch {
+			setProducts((previousProducts) => previousProducts.filter((item) => item._id !== product._id));
+			Swal.fire({ icon: "error", title: "Delete failed", text: "The product was removed locally and the server could not process the request." });
+		}
+	};
+
 	return (
 		<div className="space-y-10 pb-12">
 			<Helmet>
@@ -155,7 +180,7 @@ const OurMangoes = () => {
 					</label>
 
 					<label className="space-y-2 text-sm font-semibold text-stone-700">
-						Max price: ${filters.maxPrice}/kg
+						Max price: ৳{filters.maxPrice}/kg
 						<input type="range" min="10" max="100" value={filters.maxPrice} onChange={(event) => updateFilter("maxPrice", event.target.value)} className="range range-warning" />
 					</label>
 
@@ -178,40 +203,85 @@ const OurMangoes = () => {
 
 					<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
 						{filteredProducts.map((product) => (
-							<article key={product._id} className="overflow-hidden rounded-[1.75rem] bg-white shadow-[0_24px_60px_rgba(122,77,12,0.08)] ring-1 ring-orange-100">
-								<img src={product.image} alt={product.name} className="h-56 w-full object-cover" />
-								<div className="space-y-4 p-5">
-									<div className="flex items-start justify-between gap-3">
-										<div>
-											<p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">{product.variety}</p>
-											<h3 className="font-serif text-2xl font-bold text-stone-900">{product.name}</h3>
-										</div>
-										<span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-orange-700">{product.qualityGrade}</span>
-									</div>
-									<p className="text-sm leading-7 text-stone-600">{product.description}</p>
-									<div className="flex items-center justify-between text-sm text-stone-500">
-										<span>{product.origin}</span>
-										<span>{product.stock} kg in stock</span>
-									</div>
-									<div className="flex items-center justify-between">
-										<Rating style={{ maxWidth: 92 }} value={product.rating} readOnly />
-										<span className="text-sm text-stone-500">{product.reviewCount} reviews</span>
-									</div>
-									<div className="rounded-[1.25rem] bg-orange-50 p-3 text-sm text-stone-600">
-										<p className="font-semibold text-stone-900">Seller: {product.sellerName}</p>
-										<p>Minimum order: {product.minOrder} kg</p>
-									</div>
-									<div className="flex items-center justify-between gap-3">
-										<div>
-											<p className="text-xs uppercase tracking-[0.2em] text-stone-500">Price</p>
-											<p className="text-2xl font-bold text-stone-900">${product.price}/kg</p>
-										</div>
-										<button onClick={() => handleAddToCart(product)} className="rounded-full bg-stone-900 px-5 py-3 text-sm font-bold uppercase tracking-[0.2em] text-white transition hover:bg-orange-500">
-											Add to cart
-										</button>
-									</div>
-								</div>
-							</article>
+							<article
+	key={product._id}
+	className="group relative overflow-hidden rounded-2xl bg-white shadow-[0_18px_40px_rgba(36,56,43,0.12)] ring-1 ring-[#E4DCC5] transition-shadow hover:shadow-[0_24px_54px_rgba(36,56,43,0.18)]"
+>
+	{/* Photo + stamp */}
+	<div className="relative">
+		<img src={product.image} alt={product.name} className="h-36 w-full object-cover" />
+		<div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#24382B]/40 to-transparent" />
+
+		{/* Signature element: rotated grading stamp */}
+		<div className="absolute -bottom-5 right-4 flex h-12 w-12 rotate-[-8deg] flex-col items-center justify-center rounded-full border-2 border-dashed border-[#B54B32] bg-white text-center shadow-md">
+			<span className="text-[7px] font-bold uppercase tracking-[0.1em] text-[#B54B32]">Grade</span>
+			<span className="font-serif text-sm font-bold leading-none text-[#B54B32]">{product.qualityGrade}</span>
+		</div>
+	</div>
+
+	<div className="space-y-2.5 px-4 pb-4 pt-6">
+		{/* Eyebrow + name */}
+		<div>
+			<p className="font-mono text-[10px] font-semibold uppercase tracking-[0.25em] text-[#7A8F6C]">{product.variety}</p>
+			<h3 className="font-serif text-lg font-bold leading-tight text-[#24382B]">{product.name}</h3>
+		</div>
+
+		<p className="line-clamp-2 text-xs leading-5 text-[#5B5645]">{product.description}</p>
+
+		{/* Rating row */}
+		<div className="flex items-center justify-between border-y border-dashed border-[#E4DCC5] py-1.5">
+			<Rating style={{ maxWidth: 80 }} value={product.rating} readOnly />
+			<span className="font-mono text-[11px] text-[#8A8471]">{product.reviewCount} reviews</span>
+		</div>
+
+		{/* Shipping-label style details box */}
+		<div className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border border-[#E4DCC5] bg-[#F3EEDD] px-3 py-2 font-mono text-[10px] text-[#5B5645]">
+			<div>
+				<span className="block text-[#8A8471]">Origin</span>
+				<span className="font-semibold text-[#24382B]">{product.origin}</span>
+			</div>
+			<div>
+				<span className="block text-[#8A8471]">In stock</span>
+				<span className="font-semibold text-[#24382B]">{product.stock} kg</span>
+			</div>
+			<div>
+				<span className="block text-[#8A8471]">Seller</span>
+				<span className="font-semibold text-[#24382B]">{product.sellerName}</span>
+			</div>
+			<div>
+				<span className="block text-[#8A8471]">Min. order</span>
+				<span className="font-semibold text-[#24382B]">{product.minOrder} kg</span>
+			</div>
+		</div>
+
+		{/* Price + actions */}
+		<div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+			<div>
+				<p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#8A8471]">Price</p>
+				<p className="font-serif text-xl font-bold text-[#24382B]">
+					৳{product.price}
+					<span className="ml-1 font-mono text-xs font-normal text-[#8A8471]">/kg</span>
+				</p>
+			</div>
+			<div className="flex flex-wrap gap-2">
+				<button
+					onClick={() => handleAddToCart(product)}
+					className="rounded-full bg-[#24382B] px-4 py-2 text-xs font-bold uppercase tracking-[0.15em] text-white transition hover:bg-[#B54B32]"
+				>
+					Add to cart
+				</button>
+				{profile?.role === "admin" && (
+					<button
+						onClick={() => handleDeleteProduct(product)}
+						className="rounded-full border border-[#B54B32] px-4 py-2 text-xs font-bold uppercase tracking-[0.15em] text-[#B54B32] transition hover:bg-[#B54B32] hover:text-white"
+					>
+						Delete
+					</button>
+				)}
+			</div>
+		</div>
+	</div>
+</article>
 						))}
 					</div>
 					{filteredProducts.length === 0 && (

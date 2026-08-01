@@ -66,7 +66,7 @@ const AdminShop = () => {
                 {sellerRanking.map((seller, index) => (
                     <div key={seller.sellerEmail} className="flex flex-wrap items-center justify-between rounded-[1.25rem] bg-orange-50 px-4 py-3">
                         <p className="font-semibold text-stone-900">#{index + 1} {seller.sellerName}</p>
-                        <p className="text-sm font-bold uppercase tracking-[0.2em] text-orange-600">Revenue ${seller.revenue}</p>
+                        <p className="text-sm font-bold uppercase tracking-[0.2em] text-orange-600">Revenue ৳{seller.revenue}</p>
                     </div>
                 ))}
             </section>

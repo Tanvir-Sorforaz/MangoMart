@@ -5,6 +5,11 @@ const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY || "sk_test_place
 const { MongoClient, ObjectId, ServerApiVersion } = require("mongodb");
 const { attachCurrentUser, verifyJwt, verifyRoles } = require("./middlewares/authMiddleware");
 
+//add google dns
+const dns = require("dns");
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
+
 require("dotenv").config();
 
 const app = express();
@@ -36,7 +41,12 @@ const adminEmails = (process.env.ADMIN_EMAILS || "tanvirsf826@gmail.com")
   .map((item) => item.trim())
   .filter(Boolean);
 
-const sanitizeString = (value = "") => String(value).replace(/[<>]/g, "").trim();
+const sanitizeString = (value = "") => String(value ?? "").replace(/[<>]/g, "").trim();
+
+const normalizePaymentStatus = (value = "") => {
+  const status = sanitizeString(value || "pending").toLowerCase();
+  return status === "paid" ? "cash on delivery" : status;
+};
 
 const sanitizeProduct = (payload = {}) => ({
   name: sanitizeString(payload.name),
@@ -67,7 +77,7 @@ const sanitizeOrder = (payload = {}) => ({
   buyerPhone: sanitizeString(payload.buyerPhone),
   shippingAddress: sanitizeString(payload.shippingAddress),
   note: sanitizeString(payload.note),
-  paymentStatus: sanitizeString(payload.paymentStatus || "pending"),
+  paymentStatus: normalizePaymentStatus(payload.paymentStatus || "pending"),
   fulfillmentStatus: sanitizeString(payload.fulfillmentStatus || "processing"),
   transactionId: sanitizeString(payload.transactionId),
   total: Number(payload.total) || 0,
@@ -75,12 +85,12 @@ const sanitizeOrder = (payload = {}) => ({
   updatedAt: new Date().toISOString(),
   items: Array.isArray(payload.items)
     ? payload.items.map((item) => ({
-        productId: sanitizeString(item.productId),
-        productName: sanitizeString(item.productName),
-        sellerEmail: sanitizeString(item.sellerEmail),
-        quantity: Number(item.quantity) || 0,
-        price: Number(item.price) || 0,
-      }))
+      productId: sanitizeString(item.productId),
+      productName: sanitizeString(item.productName),
+      sellerEmail: sanitizeString(item.sellerEmail),
+      quantity: Number(item.quantity) || 0,
+      price: Number(item.price) || 0,
+    }))
     : [],
 });
 
@@ -149,7 +159,10 @@ async function run() {
       role: sanitizeString(derivedRole) || "buyer",
       status: sanitizeString(existingUser?.status || payload.status || "active") || "active",
       sellerVerification: sanitizeString(existingUser?.sellerVerification || payload.sellerVerification || "not-requested") || "not-requested",
-      phone: sanitizeString(payload.phone),
+      phone:
+        payload.phone !== undefined
+          ? sanitizeString(payload.phone)
+          : existingUser?.phone || "",
       updatedAt: new Date().toISOString(),
     };
 
@@ -171,6 +184,34 @@ async function run() {
 
   app.get("/users/me", verifyJwt, attachCurrentUser(usersCollection), async (req, res) => {
     res.send(req.currentUser);
+    console.log("Current user:", req.currentUser);
+  });
+
+  app.patch("/users/me", verifyJwt, attachCurrentUser(usersCollection), async (req, res) => {
+    const payload = req.body || {};
+    const updatedFields = {};
+
+    if (payload.name !== undefined) {
+      updatedFields.name = sanitizeString(payload.name);
+    }
+
+    if (payload.phone !== undefined) {
+      updatedFields.phone = sanitizeString(payload.phone);
+    }
+
+    if (!Object.keys(updatedFields).length) {
+      return res.status(400).send({ error: true, message: "No profile fields were provided to update." });
+    }
+
+    updatedFields.updatedAt = new Date().toISOString();
+
+    const result = await usersCollection.updateOne(
+      { email: req.currentUser.email },
+      { $set: updatedFields }
+    );
+
+    const user = await usersCollection.findOne({ email: req.currentUser.email });
+    res.send({ result, user });
   });
 
   app.get("/users", verifyJwt, attachCurrentUser(usersCollection), verifyRoles("admin"), async (req, res) => {
@@ -271,13 +312,30 @@ async function run() {
 
   app.get("/products", async (req, res) => {
     const { minPrice, maxPrice, quality, seller, search, category } = req.query;
-    const query = {
-      $or: [
-        { approved: true },
-        { approved: "true" },
-        { approved: { $exists: false } },
-      ],
-    };
+    const authorization = req.headers.authorization;
+    let currentUser = null;
+
+    if (authorization?.startsWith("Bearer ")) {
+      const token = authorization.split(" ")[1];
+
+      try {
+        const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+        currentUser = await usersCollection.findOne({ email: sanitizeString(decoded.email) });
+      } catch {
+        currentUser = null;
+      }
+    }
+
+    const isAdmin = currentUser?.role === "admin";
+    const query = isAdmin
+      ? {}
+      : {
+        $or: [
+          { approved: true },
+          { approved: "true" },
+          { approved: { $exists: false } },
+        ],
+      };
 
     if (category) {
       query.category = sanitizeString(category);

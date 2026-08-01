@@ -42,10 +42,12 @@ export default function Navbar() {
         </div>
 
         <div className="hidden items-center gap-3 md:flex">
-          <NavLink to="/dashBoard/manage-items" className="relative rounded-full border border-amber-300 bg-white px-4 py-2 text-stone-800 shadow-sm transition hover:-translate-y-0.5">
-            <FaShoppingCart className="text-lg" />
-            <span className="absolute -right-2 -top-2 rounded-full bg-orange-500 px-1.5 py-0.5 text-xs font-bold text-white">{cartCount}</span>
-          </NavLink>
+          {profile?.role !== "admin" && (
+            <NavLink to="/dashBoard/manage-items" className="relative rounded-full border border-amber-300 bg-white px-4 py-2 text-stone-800 shadow-sm transition hover:-translate-y-0.5">
+              <FaShoppingCart className="text-lg" />
+              <span className="absolute -right-2 -top-2 rounded-full bg-orange-500 px-1.5 py-0.5 text-xs font-bold text-white">{cartCount}</span>
+            </NavLink>
+          )}
 
           {/* {user ? (
             <div className="flex items-center gap-3 rounded-full bg-stone-900 px-4 py-2 text-white shadow-lg">
@@ -181,10 +183,12 @@ export default function Navbar() {
             {link.label}
           </NavLink>
         ))}
-        <Link to="/dashBoard/manage-items" onClick={() => setOpen(false)} className="flex items-center justify-between rounded-2xl bg-white/5 px-4 py-3 text-lg font-semibold">
-          Cart
-          <span className="rounded-full bg-orange-500 px-2 py-1 text-sm">{cartCount}</span>
-        </Link>
+        {profile?.role !== "admin" && (
+          <Link to="/dashBoard/manage-items" onClick={() => setOpen(false)} className="flex items-center justify-between rounded-2xl bg-white/5 px-4 py-3 text-lg font-semibold">
+            Cart
+            <span className="rounded-full bg-orange-500 px-2 py-1 text-sm">{cartCount}</span>
+          </Link>
+        )}
         {user ? (
           <button onClick={() => { setOpen(false); logOut(); }} className="rounded-2xl bg-white px-4 py-3 font-bold text-stone-900">
             Sign Out

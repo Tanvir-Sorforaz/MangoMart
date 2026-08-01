@@ -65,6 +65,7 @@ const LoginForm = () => {
     const name = form.name.value;
     const email = form.email.value;
     const password = form.password.value;
+    const phone = form.phone?.value;
 
     if (password.length < 6) {
       setErrorMessage("Password must be at least 6 characters.");
@@ -73,7 +74,7 @@ const LoginForm = () => {
     }
 
     try {
-      await registerUser(name, email, password);
+      await registerUser(name, email, password, phone);
       navigate(from, { replace: true });
     } catch (error) {
       setErrorMessage(getReadableAuthError(error));
@@ -133,6 +134,10 @@ const LoginForm = () => {
             <div className="input-box">
               <input type="text" name="name" placeholder="Username" required />
               <i className="bx bxs-user"></i>
+            </div>
+            <div className="input-box">
+              <input type="text" name="phone" placeholder="Phone (optional)" />
+              <i className="bx bxs-phone"></i>
             </div>
             <div className="input-box">
               <input type="email" name="email" placeholder="Email" required />

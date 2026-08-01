@@ -62,7 +62,7 @@ const StripeCheckoutForm = ({ amount, onSuccess }) => {
         <form onSubmit={handleSubmit} className="space-y-4 rounded-[1.5rem] bg-stone-950 p-5 text-white">
             <CardElement options={{ style: { base: { fontSize: '16px', color: '#ffffff' } } }} />
             <button type="submit" disabled={!stripe || !clientSecret || submitting} className="rounded-full bg-orange-500 px-5 py-3 text-sm font-bold uppercase tracking-[0.2em] text-white disabled:cursor-not-allowed disabled:opacity-50">
-                {submitting ? 'Processing payment' : `Pay $${amount}`}
+                {submitting ? 'Processing order' : 'Cash on delivery'}
             </button>
         </form>
     );
@@ -81,6 +81,8 @@ const ManageItems = () => {
 
         return products.filter((product) => product.sellerEmail === profile?.email);
     }, [products, profile?.email, profile?.role]);
+
+    const pageTitle = profile?.role === 'seller' ? 'My Products' : 'Manage stock, pricing, and listing approval';
 
     useEffect(() => {
         if (profile?.role === 'buyer') {
@@ -107,7 +109,7 @@ const ManageItems = () => {
             buyerPhone: values.phone,
             shippingAddress: values.address,
             note: values.note,
-            paymentStatus: 'paid',
+            paymentStatus: 'cash on delivery',
             fulfillmentStatus: 'processing',
             transactionId,
             total: cartSubtotal,
@@ -162,11 +164,27 @@ const ManageItems = () => {
     };
 
     const deleteProduct = async (productId) => {
+        const result = await Swal.fire({
+            icon: 'warning',
+            title: 'Delete this product?',
+            text: 'This removes it from the marketplace and dashboard.',
+            showCancelButton: true,
+            confirmButtonText: 'Delete',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: '#ef4444',
+        });
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
         try {
             await api.delete(`/products/${productId}`);
+            Swal.fire({ icon: 'success', title: 'Product deleted', timer: 1000, showConfirmButton: false });
         } catch {
             const localProducts = readLocalCollection(LOCAL_KEYS.products, []);
             writeLocalCollection(LOCAL_KEYS.products, localProducts.filter((item) => item._id !== productId));
+            Swal.fire({ icon: 'success', title: 'Removed locally', timer: 1000, showConfirmButton: false });
         }
 
         setProducts((previous) => previous.filter((item) => item._id !== productId));
@@ -191,7 +209,7 @@ const ManageItems = () => {
                                     <div>
                                         <p className="font-serif text-2xl font-bold text-stone-900">{item.name}</p>
                                         <p className="text-sm text-stone-500">Seller: {item.sellerName}</p>
-                                        <p className="text-sm text-stone-500">${item.price}/kg</p>
+                                        <p className="text-sm text-stone-500">৳{item.price}/kg</p>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <button onClick={() => updateCartQuantity(item._id, item.quantity - 1)} className="btn btn-sm">-</button>
@@ -207,7 +225,7 @@ const ManageItems = () => {
                     <div className="space-y-5 rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-orange-100">
                         <div>
                             <p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">Order total</p>
-                            <h2 className="mt-2 font-serif text-4xl font-bold text-stone-900">${cartSubtotal.toFixed(2)}</h2>
+                            <h2 className="mt-2 font-serif text-4xl font-bold text-stone-900">৳{cartSubtotal.toFixed(2)}</h2>
                         </div>
                         <form onSubmit={checkoutForm.handleSubmit((values) => setCheckoutData(values))} className="space-y-4">
                             <input {...checkoutForm.register('phone', { required: true })} className="input input-bordered w-full rounded-2xl border-stone-200 bg-white" placeholder="Phone number" />
@@ -243,36 +261,77 @@ const ManageItems = () => {
         <div className="space-y-6">
             <div>
                 <p className="eyebrow">Inventory control</p>
-                <h1 className="section-title">Manage stock, pricing, and listing approval</h1>
+                <h1 className="section-title">{pageTitle}</h1>
             </div>
 
             <div className="space-y-4">
                 {sellerProducts.map((product) => (
-                    <article key={product._id} className="grid gap-4 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-orange-100 lg:grid-cols-[120px_1fr_auto] lg:items-center">
-                        <img src={product.image} alt={product.name} className="h-24 w-full rounded-[1.25rem] object-cover" />
-                        <div className="grid gap-4 md:grid-cols-4">
+                    <article
+                        key={product._id}
+                        className="flex flex-col gap-5 rounded-[1.75rem] bg-white p-5 shadow-sm ring-1 ring-orange-100 lg:flex-row lg:items-start"
+                    >
+                        <img
+                            src={product.image}
+                            alt={product.name}
+                            className="h-28 w-full rounded-[1.25rem] object-cover lg:h-24 lg:w-24 lg:shrink-0"
+                        />
+
+                        <div className="flex-1 space-y-4">
                             <div>
-                                <p className="font-serif text-2xl font-bold text-stone-900">{product.name}</p>
+                                <p className="font-serif text-2xl font-bold leading-tight text-stone-900">{product.name}</p>
                                 <p className="text-sm text-stone-500">{product.variety}</p>
                             </div>
-                            <label className="space-y-2 text-sm font-semibold text-stone-700">
-                                Price
-                                <input type="number" value={product.price} onChange={(event) => setProducts((previous) => previous.map((item) => item._id === product._id ? { ...item, price: Number(event.target.value) } : item))} className="input input-bordered w-full rounded-2xl border-stone-200 bg-white" />
-                            </label>
-                            <label className="space-y-2 text-sm font-semibold text-stone-700">
-                                Stock
-                                <input type="number" value={product.stock} onChange={(event) => setProducts((previous) => previous.map((item) => item._id === product._id ? { ...item, stock: Number(event.target.value) } : item))} className="input input-bordered w-full rounded-2xl border-stone-200 bg-white" />
-                            </label>
-                            {profile?.role === 'admin' && (
-                                <label className="flex items-center gap-3 text-sm font-semibold text-stone-700">
-                                    <input type="checkbox" checked={Boolean(product.approved)} onChange={(event) => setProducts((previous) => previous.map((item) => item._id === product._id ? { ...item, approved: event.target.checked } : item))} className="checkbox checkbox-warning" />
-                                    Approved
+
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                <label className="space-y-1.5 text-sm font-semibold text-stone-700">
+                                    <span>Price</span>
+                                    <input
+                                        type="number"
+                                        value={product.price}
+                                        onChange={(event) => setProducts((previous) => previous.map((item) => item._id === product._id ? { ...item, price: Number(event.target.value) } : item))}
+                                        className="input input-bordered w-full rounded-2xl border-stone-200 bg-white"
+                                    />
                                 </label>
-                            )}
-                        </div>
-                        <div className="flex gap-3">
-                            <button onClick={() => saveProduct(product)} className="rounded-full bg-stone-900 px-4 py-2 text-sm font-bold uppercase tracking-[0.2em] text-white">Save</button>
-                            <button onClick={() => deleteProduct(product._id)} className="rounded-full bg-red-500 px-4 py-2 text-sm font-bold uppercase tracking-[0.2em] text-white">Delete</button>
+
+                                <label className="space-y-1.5 text-sm font-semibold text-stone-700">
+                                    <span>Stock</span>
+                                    <input
+                                        type="number"
+                                        value={product.stock}
+                                        onChange={(event) => setProducts((previous) => previous.map((item) => item._id === product._id ? { ...item, stock: Number(event.target.value) } : item))}
+                                        className="input input-bordered w-full rounded-2xl border-stone-200 bg-white"
+                                    />
+                                </label>
+
+                                {profile?.role === 'admin' && (
+                                    <div className="flex flex-col gap-3 self-end pb-2.5 sm:col-span-2 lg:col-span-1">
+                                        <label className="flex items-center gap-3 text-sm font-semibold text-stone-700">
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(product.approved)}
+                                                onChange={(event) => setProducts((previous) => previous.map((item) => item._id === product._id ? { ...item, approved: event.target.checked } : item))}
+                                                className="checkbox checkbox-warning"
+                                            />
+                                            Approved
+                                        </label>
+
+                                        <label className="flex items-center gap-3 text-sm font-semibold text-stone-700">
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(product.featured)}
+                                                onChange={(event) => setProducts((previous) => previous.map((item) => item._id === product._id ? { ...item, featured: event.target.checked } : item))}
+                                                className="checkbox checkbox-warning"
+                                            />
+                                            Add to top rated
+                                        </label>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex flex-wrap gap-3 pt-1">
+                                <button onClick={() => saveProduct(product)} className="rounded-full bg-stone-900 px-4 py-2 text-sm font-bold uppercase tracking-[0.2em] text-white">Save changes</button>
+                                <button onClick={() => deleteProduct(product._id)} className="rounded-full bg-red-500 px-4 py-2 text-sm font-bold uppercase tracking-[0.2em] text-white">Delete product</button>
+                            </div>
                         </div>
                     </article>
                 ))}

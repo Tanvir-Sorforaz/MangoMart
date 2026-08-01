@@ -13,6 +13,7 @@ import AdminMenu from "./components/DashBoard/AdminMenu";
 import AdminShop from "./components/DashBoard/AdminShop";
 import AdminContact from "./components/DashBoard/AdminContact";
 import AdminHome from "./components/DashBoard/AdminHome";
+import Profile from "./components/Profile/Profile";
 import ErrorPage from "./components/ErrorPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -32,6 +33,10 @@ const router = createBrowserRouter([
         element: <ContactUs></ContactUs>,
       },
       {
+        path: "/profile",
+        element: <ProtectedRoute><Profile /></ProtectedRoute>,
+      },
+      {
         path: '/dashBoard',
         element: <ProtectedRoute><DashBoard></DashBoard></ProtectedRoute>,
         children: [
@@ -49,6 +54,10 @@ const router = createBrowserRouter([
           },
           {
             path: 'manage-items',
+            element: <ManageItems />,
+          },
+          {
+            path: 'my-products',
             element: <ManageItems />,
           },
           {

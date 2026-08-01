@@ -7,6 +7,7 @@ import {
     signInWithPopup,
     signOut,
     updateProfile,
+    updatePassword,
 } from "firebase/auth";
 import auth from "../firebase/firebase.config";
 import { AuthContext } from "./AuthContext";
@@ -118,10 +119,26 @@ const AuthProvider = ({ children }) => {
         }
     };
 
-    const registerUser = async (name, email, password) => {
+    const registerUser = async (name, email, password, phone) => {
         setLoading(true);
         const result = await createUserWithEmailAndPassword(auth, email, password);
         await updateProfile(result.user, { displayName: name });
+
+        // Persist initial profile including phone to backend
+        try {
+            const payload = {
+                email: result.user.email,
+                name: name,
+                photoURL: result.user.photoURL || "",
+                phone: phone?.trim() || "",
+            };
+
+            await api.put("/users/sync", payload);
+            await syncProfile(result.user);
+        } catch (err) {
+            // non-fatal: continue with client-side profile
+        }
+
         return result;
     };
 
@@ -153,6 +170,32 @@ const AuthProvider = ({ children }) => {
         if (auth.currentUser) {
             await syncProfile(auth.currentUser);
         }
+    };
+
+    const updateUserDetails = async (name, phone) => {
+        if (!user) {
+            throw new Error("No authenticated user");
+        }
+
+        const payload = {
+            name: name?.trim() || profile?.name || user.displayName || "",
+            phone: phone?.trim() || "",
+        };
+
+        if (payload.name && auth.currentUser) {
+            await updateProfile(auth.currentUser, { displayName: payload.name });
+        }
+
+        await api.patch("/users/me", payload);
+        await syncProfile(auth.currentUser);
+    };
+
+    const changePassword = async (newPassword) => {
+        if (!auth.currentUser) {
+            throw new Error("No authenticated user");
+        }
+
+        await updatePassword(auth.currentUser, newPassword);
     };
 
     useEffect(() => {
@@ -282,6 +325,8 @@ const AuthProvider = ({ children }) => {
         logOut,
         updateUserProfile,
         syncProfile,
+        updateUserDetails,
+        changePassword,
         addToCart,
         removeFromCart,
         updateCartQuantity,
